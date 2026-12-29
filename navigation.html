@@ -516,7 +516,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   points.forEach((point,index)=>{
    const row=document.createElement('div');row.className='waypoint-row'+(point.kind==='start'?' start-point':point.kind==='destination'?' destination-point':'');row.dataset.routeIndex=String(index);row.draggable=true;
    const handle=document.createElement('span');handle.className='drag-handle';handle.textContent='⠿';handle.title='Drag to reorder route points';
-   const marker=document.createElement('span');marker.textContent=point.kind==='start'?'●':point.kind==='destination'?'◆':String(index);marker.style.color=point.kind==='start'?'#20c878':point.kind==='destination'?'#e05252':'#65aaff';
+   const marker=document.createElement('span');marker.textContent=String(index+1);marker.style.cssText='min-width:22px;height:22px;display:inline-grid;place-items:center;border-radius:50%;font-size:12px;font-weight:800;color:#fff;background:'+(point.kind==='start'?'#20c878':point.kind==='destination'?'#e05252':'#2878c7')+';';
    const name=document.createElement('span');name.className='waypoint-name';name.textContent=(point.kind==='start'?'Start · ':point.kind==='destination'?'Finish · ':'')+point.name;
    row.append(handle,marker,name);
    if(point.kind==='start'){
