@@ -445,7 +445,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
  map.getCanvas().addEventListener('wheel',()=>{if(navigating){cameraFollow=false;$('locate').classList.remove('active');status.textContent='Map moved · tap the location button to follow your position';}},{passive:true});
  function findRouteAtScreenPoint(point){
   if(!routeCandidates.length||navigating)return -1;
-  let bestIndex=-1,bestDistance=18;
+  let bestIndex=-1,bestDistance=56;
   routeCandidates.forEach((route,index)=>{
    const coords=route.geometry&&route.geometry.coordinates;
    if(!Array.isArray(coords)||coords.length<2)return;
@@ -461,14 +461,61 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   });
   return bestIndex;
  }
+ async function setDestinationFromLongPress(point){
+  const location=map.unproject(point),lng=location.lng,lat=location.lat;
+  setDestination(lng,lat,'Selected map point');
+  $('search').value='Getting address…';
+  info.textContent='Finding the address of the selected point…';
+  try{
+   const url=new URL(GEOCODING_CONFIG.baseUrl+'/reverse');
+   url.searchParams.set('format','jsonv2');url.searchParams.set('lat',String(lat));url.searchParams.set('lon',String(lng));url.searchParams.set('zoom','18');url.searchParams.set('addressdetails','1');
+   const response=await fetch(url.toString(),{headers:{'Accept':'application/json','Accept-Language':'en'}});
+   if(!response.ok)throw Error('Reverse geocoding HTTP '+response.status);
+   const data=await response.json(),address=String(data&&data.display_name||'').trim();
+   if(address&&destination&&Math.abs(destination[0]-lng)<0.000001&&Math.abs(destination[1]-lat)<0.000001){
+    $('search').value=address;info.textContent='Destination: '+address;
+   }else if(!address){$('search').value=lat.toFixed(6)+', '+lng.toFixed(6);info.textContent='Address not found · coordinates selected';}
+  }catch(error){
+   $('search').value=lat.toFixed(6)+', '+lng.toFixed(6);
+   info.textContent='Address lookup unavailable · coordinates selected';
+  }
+ }
+ let longPressTimer=null,longPressStart=null,suppressNextMapClick=false;
+ const mapCanvas=map.getCanvas();
+ mapCanvas.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='mouse'&&event.button!==0)return;
+  longPressStart={x:event.offsetX,y:event.offsetY,pointerId:event.pointerId};
+  clearTimeout(longPressTimer);
+  longPressTimer=setTimeout(()=>{
+   if(!longPressStart)return;
+   if(map.getZoom()<16){
+    status.textContent='Zoom in closer (level 16+) to place a destination point';
+    return;
+   }
+   const point={x:longPressStart.x,y:longPressStart.y};
+   suppressNextMapClick=true;
+   setDestinationFromLongPress(point);
+  },650);
+ });
+ const cancelLongPress=()=>{clearTimeout(longPressTimer);longPressTimer=null;longPressStart=null;};
+ mapCanvas.addEventListener('pointermove',event=>{
+  if(longPressStart&&Math.hypot(event.offsetX-longPressStart.x,event.offsetY-longPressStart.y)>12)cancelLongPress();
+ });
+ mapCanvas.addEventListener('pointerup',cancelLongPress);
+ mapCanvas.addEventListener('pointercancel',cancelLongPress);
+ mapCanvas.addEventListener('pointerleave',cancelLongPress);
  map.on('click',e=>{
-  const routeIndex=findRouteAtScreenPoint(e.point);
-  if(routeIndex>=0){
-   if(routeIndex!==selectedRouteIndex){applyRouteCandidate(routeIndex,false);status.textContent='Route '+(routeIndex+1)+' selected on map';}
-   else status.textContent='Route '+(routeIndex+1)+' is already selected';
+  if(suppressNextMapClick){suppressNextMapClick=false;return;}
+  if(routeCandidates.length&&!navigating){
+   const routeIndex=findRouteAtScreenPoint(e.point);
+   if(routeIndex>=0){
+    if(routeIndex!==selectedRouteIndex){applyRouteCandidate(routeIndex,false);status.textContent='Route '+(routeIndex+1)+' selected';}
+    else status.textContent='Route '+(routeIndex+1)+' is already selected';
+   }else status.textContent='Tap near a route to select it, or zoom in and press and hold to set a destination';
    return;
   }
-  setDestination(e.lngLat.lng,e.lngLat.lat,'map location');
+  if(map.getZoom()<16){status.textContent='Zoom in to level 16+ and press and hold to set a destination';return;}
+  status.textContent='Press and hold on the map to set a destination';
  });
 })();
 </script>
