@@ -223,15 +223,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   const collapseEmptySearch=!destination&&!manualStart&&!routeWaypoints.length&&!$('search').value.trim();
   clearTimeout(searchTimer);searchRequestId++;if(searchController){searchController.abort();searchController=null;}
   $('search').value='';$('results').style.display='none';$('catalogResults').style.display='none';
-  destination=null;manualStart=null;manualStartName='';editingStart=false;if(destMarker){destMarker.remove();destMarker=null;}
-  routeRequestId++;if(routeRequestController){routeRequestController.abort();routeRequestController=null;}
-  activeRoute=null;routeCandidates=[];selectedRouteIndex=0;routeProvider='primary';navSteps=[];navStepProgress=[];navigating=false;offRouteSamples=0;
-  $('routechoices').replaceChildren();$('routechoices').style.display='none';
-  $('guidance').style.display='none';$('startnav').disabled=true;$('startnav').style.display='none';$('startnav').textContent='GO';$('stopnav').style.display='none';
-  $('overview').style.display='none';$('locate').classList.remove('active');document.body.classList.remove('nav-active');
-  map.getSource(routeSource)?.setData({type:'FeatureCollection',features:[]});
-  info.textContent=current?'GPS ready · choose a new destination.':'Getting your GPS position…';
-  if(current)map.flyTo({center:current,zoom:15});
+  editingStart=false;
   if(collapseEmptySearch&&!document.body.classList.contains('nav-active')){searchPanel.classList.add('collapsed');document.body.classList.add('search-collapsed');positionMapActions();requestAnimationFrame(()=>map.resize());}
  };
  function updateGpsAltitude(altitude){const wrap=$('live-altitude-wrap');if(Number.isFinite(altitude)&&altitude>50){$('live-altitude').textContent=Math.round(altitude)+' m';wrap.style.display='block';}else{wrap.style.display='none';}}
