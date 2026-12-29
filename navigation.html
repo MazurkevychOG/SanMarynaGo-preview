@@ -104,7 +104,7 @@ body.nav-active #map-actions{right:max(22px,calc(env(safe-area-inset-right,0px) 
    return theme;
  };
  applyTheme(document.documentElement.dataset.theme||'dark',false);
- $('voice').textContent='🔇';$('voice').setAttribute('aria-label','Turn voice guidance on');$('voice').title='Voice guidance off';$('voice').setAttribute('aria-pressed','false');
+ $('voice').innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m17 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';$('voice').setAttribute('aria-label','Turn voice guidance on');$('voice').title='Voice guidance off';$('voice').setAttribute('aria-pressed','false');
  themeButton.addEventListener('click',()=>{
    const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
    applyTheme(next,true);
