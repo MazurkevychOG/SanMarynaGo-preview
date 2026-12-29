@@ -390,6 +390,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
  }
  function applyRouteCandidate(index,isReroute=false){
   const route=routeCandidates[index];if(!route)return;
+  const keepNavigating=navigating||isReroute;
   selectedRouteIndex=index;
   const routeCoordinates=route.geometry.coordinates,segmentLengths=[],cumulativeLengths=[0];
   for(let i=0;i<routeCoordinates.length-1;i++){const length=haversine(routeCoordinates[i],routeCoordinates[i+1]);segmentLengths.push(length);cumulativeLengths.push(cumulativeLengths[i]+length);}
@@ -397,13 +398,13 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   loadRouteElevationProfile(activeRoute);
   lastMatchedAlong=measureRoutePosition(current,routeCoordinates,segmentLengths,cumulativeLengths).alongMeters;offRouteSamples=0;navSteps=route.steps;
   let previousStepAlong=0;navStepProgress=navSteps.map(step=>{const loc=step&&step.maneuver&&step.maneuver.location,measured=loc?measureRoutePosition(loc,routeCoordinates,segmentLengths,cumulativeLengths).alongMeters:previousStepAlong;previousStepAlong=Math.max(previousStepAlong,measured);return previousStepAlong;});
-  stepIndex=0;lastSpokenStep=-1;lastSpokenStage=0;
+  stepIndex=0;if(keepNavigating){while(stepIndex<navSteps.length-1&&(navStepProgress[stepIndex]||0)<lastMatchedAlong-10)stepIndex++;}lastSpokenStep=-1;lastSpokenStage=0;
   const features=routeCandidates.map((candidate,i)=>({type:'Feature',properties:{selected:i===index,routeIndex:i},geometry:candidate.geometry}));
   map.getSource(routeSource).setData({type:'FeatureCollection',features});
   const providerWarning=routeProvider==='public-demo-fallback'?' · WARNING: using public test fallback':'';
-  info.textContent=(route.distance/1000).toFixed(1)+' km · about '+formatDuration(route.duration)+' · '+travelMode+providerWarning+(routeCandidates.length>1&&!navigating?' · Tap another route line to select it':'');
+  info.textContent=(route.distance/1000).toFixed(1)+' km · about '+formatDuration(route.duration)+' · '+travelMode+providerWarning+(routeCandidates.length>1?' · Tap another route line to select it':'');
   $('startnav').disabled=!navSteps.length;
-  if(isReroute){navigating=true;$('startnav').style.display='none';$('stopnav').style.display='block';}
+  if(keepNavigating){navigating=true;$('startnav').style.display='none';$('stopnav').style.display='block';}
   else{$('startnav').style.display='block';$('startnav').textContent='GO';$('stopnav').style.display='none';}
   const cs=route.geometry.coordinates;const bounds=cs.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(cs[0],cs[0]));
   map.fitBounds(bounds,{padding:{top:300,bottom:100,left:35,right:35},maxZoom:15});
@@ -477,7 +478,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
  map.on('dragstart',()=>{if(navigating){cameraFollow=false;$('locate').classList.remove('active');status.textContent='Map moved · tap the location button to follow your position';}});
  map.getCanvas().addEventListener('wheel',()=>{if(navigating){cameraFollow=false;$('locate').classList.remove('active');status.textContent='Map moved · tap the location button to follow your position';}},{passive:true});
  function findRouteAtScreenPoint(point){
-  if(!routeCandidates.length||navigating)return -1;
+  if(!routeCandidates.length)return -1;
   let bestIndex=-1,bestDistance=56;
   routeCandidates.forEach((route,index)=>{
    const coords=route.geometry&&route.geometry.coordinates;
@@ -535,12 +536,12 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
  mapCanvas.addEventListener('pointerleave',cancelLongPress);
  map.on('click',e=>{
   if(suppressNextMapClick){suppressNextMapClick=false;return;}
-  if(routeCandidates.length&&!navigating){
+  if(routeCandidates.length){
    const routeIndex=findRouteAtScreenPoint(e.point);
    if(routeIndex>=0){
-    if(routeIndex!==selectedRouteIndex){applyRouteCandidate(routeIndex,false);status.textContent='Route '+(routeIndex+1)+' selected';}
+    if(routeIndex!==selectedRouteIndex){applyRouteCandidate(routeIndex,navigating);status.textContent='Route '+(routeIndex+1)+' selected';}
     else status.textContent='Route '+(routeIndex+1)+' is already selected';
-   }else status.textContent='Tap near a route to select it, or press and hold anywhere on the map to set a destination';
+   }else status.textContent='Tap near another route line to switch routes, or press and hold anywhere on the map to set a destination';
    return;
   }
   status.textContent='Press and hold anywhere on the map to set a destination';
