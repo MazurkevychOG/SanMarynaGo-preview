@@ -152,7 +152,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   const source=map.getSource('smg-places');if(source)source.setData({type:'FeatureCollection',features:features});
   status.textContent='';
  }
- function selectSearchPoint(lng,lat,label){if(addStopMode&&destination){addWaypoint(Number(lng),Number(lat),label);$('search').value='';$('catalogResults').style.display='none';$('results').style.display='none';return;}setDestination(Number(lng),Number(lat),label);$('search').value=label;$('catalogResults').style.display='none';$('results').style.display='none';}
+ function selectSearchPoint(lng,lat,label){if(addStopMode&&destination){addWaypoint(Number(lng),Number(lat),label);$('search').value=label;$('catalogResults').style.display='none';$('results').style.display='none';return;}setDestination(Number(lng),Number(lat),label);$('search').value=label;$('catalogResults').style.display='none';$('results').style.display='none';}
   function searchLocalPlaces(q){
   const box=$('catalogResults');box.replaceChildren();const query=q.trim().toLocaleLowerCase();
   if(!query){box.style.display='none';return;}
