@@ -547,7 +547,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
    url.searchParams.set('format','jsonv2');url.searchParams.set('lat',String(lat));url.searchParams.set('lon',String(lng));url.searchParams.set('zoom','18');url.searchParams.set('addressdetails','1');
    const response=await fetch(url.toString(),{headers:{'Accept':'application/json','Accept-Language':'en'}});
    if(!response.ok)throw Error('Reverse geocoding HTTP '+response.status);
-   const data=await response.json(),address=String(data&&data.display_name||'').trim();
+   const data=await response.json(),parts=data&&data.address||{},street=String(parts.road||parts.pedestrian||parts.residential||parts.footway||parts.path||'').trim(),house=String(parts.house_number||'').trim(),city=String(parts.city||parts.town||parts.village||parts.hamlet||'').trim(),address=[street+(house?(street?' '+house:house):''),city].filter(Boolean).join(', ');
    if(routeWaypoints.length&&Math.abs(routeWaypoints[routeWaypoints.length-1].coords[0]-lng)<0.000001&&Math.abs(routeWaypoints[routeWaypoints.length-1].coords[1]-lat)<0.000001){routeWaypoints[routeWaypoints.length-1].name=address||lat.toFixed(6)+', '+lng.toFixed(6);renderWaypoints();$('search').value=routeWaypoints[routeWaypoints.length-1].name;}else if(address){$('search').value=address;}else{$('search').value=lat.toFixed(6)+', '+lng.toFixed(6);}
   }catch(error){
    $('search').value=lat.toFixed(6)+', '+lng.toFixed(6);
