@@ -53,7 +53,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
 <div class="searchrow"><input id="search" type="search" placeholder="Search place or address…" autocomplete="off"><button id="clear" aria-label="Clear search">×</button></div>
 <div id="results" class="results"></div>
 <div id="catalogResults" class="results"></div>
-<div class="routebar" role="group" aria-label="Travel mode"><button id="modeCar" class="mode-button" type="button" aria-pressed="true" title="Travel by car">🚗 <span>Car</span></button><button id="modeWalk" class="mode-button" type="button" aria-pressed="false" title="Travel on foot">🚶 <span>Walk</span></button><button id="voice" class="sound-button" type="button" aria-label="Turn voice guidance on" title="Voice guidance off" aria-pressed="false">🔇</button><button id="startnav" class="primary start-button" type="button" disabled>Start</button><button id="stopnav" class="start-button" type="button" style="display:none">End</button></div>
+<div class="routebar" role="group" aria-label="Travel mode"><button id="modeCar" class="mode-button" type="button" aria-pressed="true" title="Car">🚗 <span>Car</span></button><button id="modeWalk" class="mode-button" type="button" aria-pressed="false" title="Walk">🚶 <span>Walk</span></button><button id="voice" class="sound-button" type="button" aria-label="Turn voice guidance on" title="Voice guidance off" aria-pressed="false">🔇</button><button id="startnav" class="primary start-button" type="button" disabled>GO</button><button id="stopnav" class="start-button" type="button" style="display:none">End</button></div>
 <select id="voiceSelect" class="voice-select" aria-label="Navigation voice" title="Choose navigation voice"><option value="">Automatic · English if available</option></select>
  <div id="routeinfo" class="routeinfo">Choose a destination or use your current location.</div>
 <div id="routechoices" class="routechoices" aria-label="Route alternatives" style="display:none"></div><div id="guidance" hidden><strong id="maneuver"></strong><div id="maneuverdetail"></div><div id="hazardwarning"></div><div id="roadwarnings"></div><div id="progress-fill"></div><div id="navmetrics"></div></div>
@@ -264,7 +264,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   $('navmetrics').textContent='Remaining '+(remaining/1000).toFixed(1)+' km · ETA '+formatDuration(Math.max(60,activeRoute.duration*remaining/Math.max(1,activeRoute.distance)))+' · '+Math.round(currentSpeed)+' km/h';
   if(remaining<35&&haversine(current,destination)<40){
    $('maneuver').textContent='You have arrived';$('maneuverdetail').textContent='Destination reached';$('progress-fill').style.width='100%';
-   speak('You have arrived at your destination');navigating=false;$('stopnav').style.display='none';$('startnav').style.display='block';$('startnav').textContent='Start navigation';document.body.classList.remove('nav-active');
+   speak('You have arrived at your destination');navigating=false;$('stopnav').style.display='none';$('startnav').style.display='block';$('startnav').textContent='GO';document.body.classList.remove('nav-active');
   }
  }
  // Routing provider adapter: UI and guidance consume one normalized route shape.
