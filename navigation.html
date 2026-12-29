@@ -620,11 +620,12 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
  }
  function setManualStart(lng,lat,label){manualStart=[Number(lng),Number(lat)];manualStartName=String(label||'Selected location');editingStart=false;addStopMode=false;$('addStop').setAttribute('aria-pressed','false');$('search').value='';$('search').placeholder='Search place or address…';$('results').style.display='none';$('catalogResults').style.display='none';renderWaypoints();updateWaypointToolsVisibility();info.textContent='New route starting point selected · recalculating route…';buildRoute(false).catch(error=>{if(error&&error.name!=='AbortError')info.textContent=error.message||'Could not build route';});}
  async function setDestinationFromLongPress(point){
-  const location=map.unproject(point),lng=location.lng,lat=location.lat,wasEditingStart=editingStart;
+  const location=map.unproject(point),lng=location.lng,lat=location.lat,wasEditingStart=editingStart,searchWasCollapsed=searchPanel.classList.contains('collapsed');
   $('search').value='';$('results').style.display='none';$('catalogResults').style.display='none';
   let routeBuild=null;
   if(wasEditingStart){setManualStart(lng,lat,'Selected map point');}else if(destination){routeBuild=addWaypoint(lng,lat,'Map stop');}else{routeBuild=setDestination(lng,lat,'Selected map point');}
   if(routeBuild){try{await routeBuild;}catch(error){if(error&&error.name!=='AbortError'){} }map.jumpTo({center:[lng,lat],zoom:Math.max(map.getZoom(),14)});}
+  if(searchWasCollapsed){searchPanel.classList.add('collapsed');document.body.classList.add('search-collapsed');positionMapActions();requestAnimationFrame(()=>map.resize());}
   info.textContent='Finding the address of the selected point…';
   try{
    const url=new URL(GEOCODING_CONFIG.baseUrl+'/reverse');
