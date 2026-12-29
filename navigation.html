@@ -456,6 +456,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   if(isReroute)showStep();
   loadRoadEnrichment(route);
   renderRouteChoices();
+  syncGoButtons();
  }
  function getRouteChoiceMetrics(route,fastestDuration){
   const deltaSeconds=Math.max(0,Math.round(route.duration-fastestDuration));
@@ -526,7 +527,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
  document.addEventListener('visibilitychange',()=>{if(navigating&&document.visibilityState==='visible')requestNavigationWakeLock();});
  window.addEventListener('pageshow',()=>{if(navigating)requestNavigationWakeLock();});
  const panelGo=$('panelGo'),mapGo=$('startnav');
- function syncGoButtons(){const ready=mapGo.style.display!=='none'&&!document.body.classList.contains('nav-active');panelGo.style.display=ready?'block':'none';panelGo.disabled=mapGo.disabled;panelGo.textContent=mapGo.textContent||'GO';}
+ function syncGoButtons(){const ready=!!activeRoute&&navSteps.length>0&&!document.body.classList.contains('nav-active');panelGo.style.display=ready?'block':'none';panelGo.disabled=!ready||mapGo.disabled;panelGo.textContent=mapGo.textContent||'GO';}
  panelGo.onclick=()=>{if(!panelGo.disabled)mapGo.click();};
  new MutationObserver(syncGoButtons).observe(mapGo,{attributes:true,attributeFilter:['style','disabled']});
  new MutationObserver(syncGoButtons).observe(document.body,{attributes:true,attributeFilter:['class']});
