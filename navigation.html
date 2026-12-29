@@ -241,7 +241,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
  const ROUTING_CONFIG={provider:'osrm',osrmBaseUrl:(window.SANMARYNA_ROUTING_BASE_URL||'https://sanmarynago-routing-demo.onrender.com').replace(/\/$/,'')};
  const PUBLIC_OSRM_FALLBACK='https://router.project-osrm.org';
  async function fetchOsrmRoute(base,from,to,signal){
-  const url=base.replace(/\/$/,'')+'/route/v1/driving/'+from.join(',')+';'+to.join(',')+'?alternatives=true&overview=full&geometries=geojson&steps=true';
+  const url=base.replace(/\/$/,'')+'/route/v1/driving/'+from.join(',')+';'+to.join(',')+'?alternatives=3&overview=full&geometries=geojson&steps=true';
   const response=await fetch(url,{headers:{'Accept':'application/json'},signal:signal});
   if(!response.ok){let errorPayload=null;try{errorPayload=await response.json();}catch{}if(response.status===422&&errorPayload&&errorPayload.code==='NoRoutingCoverage')throw Error('Routing is online, but no road network is configured for this area yet.');throw Error((errorPayload&&errorPayload.message)||('Routing service returned HTTP '+response.status));}
   const payload=await response.json();
