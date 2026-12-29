@@ -539,11 +539,11 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   });
   return bestIndex;
  }
- function setManualStart(lng,lat,label){manualStart=[Number(lng),Number(lat)];manualStartName=String(label||'Selected location');editingStart=false;$('search').value=manualStartName;$('search').placeholder='Search place or address…';$('results').style.display='none';$('catalogResults').style.display='none';renderWaypoints();updateWaypointToolsVisibility();info.textContent='Starting point updated · recalculating route…';buildRoute(false).catch(error=>{if(error&&error.name!=='AbortError')info.textContent=error.message||'Could not build route';});}
+ function setManualStart(lng,lat,label){manualStart=[Number(lng),Number(lat)];manualStartName=String(label||'Selected location');editingStart=false;addStopMode=false;$('addStop').setAttribute('aria-pressed','false');$('search').value='';$('search').placeholder='Search place or address…';$('results').style.display='none';$('catalogResults').style.display='none';renderWaypoints();updateWaypointToolsVisibility();info.textContent='New route starting point selected · recalculating route…';buildRoute(false).catch(error=>{if(error&&error.name!=='AbortError')info.textContent=error.message||'Could not build route';});}
  async function setDestinationFromLongPress(point){
-  const location=map.unproject(point),lng=location.lng,lat=location.lat;
+  const location=map.unproject(point),lng=location.lng,lat=location.lat,wasEditingStart=editingStart;
   $('search').value='';$('results').style.display='none';$('catalogResults').style.display='none';
-  if(editingStart){setManualStart(lng,lat,'Selected map point');}else if(destination){addWaypoint(lng,lat,'Map stop');}else{setDestination(lng,lat,'Selected map point');}
+  if(wasEditingStart){setManualStart(lng,lat,'Selected map point');}else if(destination){addWaypoint(lng,lat,'Map stop');}else{setDestination(lng,lat,'Selected map point');}
   info.textContent='Finding the address of the selected point…';
   try{
    const url=new URL(GEOCODING_CONFIG.baseUrl+'/reverse');
@@ -551,7 +551,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
    const response=await fetch(url.toString(),{headers:{'Accept':'application/json','Accept-Language':'en'}});
    if(!response.ok)throw Error('Reverse geocoding HTTP '+response.status);
    const data=await response.json(),parts=data&&data.address||{},street=String(parts.road||parts.pedestrian||parts.residential||parts.footway||parts.path||'').trim(),house=String(parts.house_number||'').trim(),city=String(parts.city||parts.town||parts.village||parts.hamlet||'').trim(),address=[street+(house?(street?' '+house:house):''),city].filter(Boolean).join(', ');
-   if(editingStart||manualStart&&Math.abs(manualStart[0]-lng)<0.000001&&Math.abs(manualStart[1]-lat)<0.000001){manualStartName=address||lat.toFixed(6)+', '+lng.toFixed(6);renderWaypoints();}else if(routeWaypoints.length&&Math.abs(routeWaypoints[routeWaypoints.length-1].coords[0]-lng)<0.000001&&Math.abs(routeWaypoints[routeWaypoints.length-1].coords[1]-lat)<0.000001){routeWaypoints[routeWaypoints.length-1].name=address||lat.toFixed(6)+', '+lng.toFixed(6);renderWaypoints();}$('search').value='';$('search').placeholder='Search place or address…';
+   if(wasEditingStart&&manualStart){manualStartName=address||lat.toFixed(6)+', '+lng.toFixed(6);renderWaypoints();}else if(routeWaypoints.length&&Math.abs(routeWaypoints[routeWaypoints.length-1].coords[0]-lng)<0.000001&&Math.abs(routeWaypoints[routeWaypoints.length-1].coords[1]-lat)<0.000001){routeWaypoints[routeWaypoints.length-1].name=address||lat.toFixed(6)+', '+lng.toFixed(6);renderWaypoints();}$('search').value='';$('search').placeholder='Search place or address…';
   }catch(error){
    $('search').value='';$('search').placeholder='Search place or address…';
   }
