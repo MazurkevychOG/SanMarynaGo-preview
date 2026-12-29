@@ -264,7 +264,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   $('navmetrics').textContent='Remaining '+(remaining/1000).toFixed(1)+' km · ETA '+formatDuration(Math.max(60,activeRoute.duration*remaining/Math.max(1,activeRoute.distance)))+' · '+Math.round(currentSpeed)+' km/h';
   if(remaining<35&&haversine(current,destination)<40){
    $('maneuver').textContent='You have arrived';$('maneuverdetail').textContent='Destination reached';$('progress-fill').style.width='100%';
-   speak('You have arrived at your destination');navigating=false;$('stopnav').style.display='none';$('startnav').style.display='block';$('startnav').textContent='GO';document.body.classList.remove('nav-active');
+   speak('You have arrived at your destination');navigating=false;releaseNavigationWakeLock();$('stopnav').style.display='none';$('startnav').style.display='block';$('startnav').textContent='GO';document.body.classList.remove('nav-active');
   }
  }
  // Routing provider adapter: UI and guidance consume one normalized route shape.
@@ -448,8 +448,23 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
  }
  function updateTravelMode(mode){travelMode=mode==='walking'?'walking':'driving';$('modeCar').setAttribute('aria-pressed',String(travelMode==='driving'));$('modeWalk').setAttribute('aria-pressed',String(travelMode==='walking'));if(destination){info.textContent='Recalculating '+(travelMode==='walking'?'walking':'driving')+' route…';buildRoute(false).catch(e=>{if(e&&e.name!=='AbortError')info.textContent=e.message||'Could not build route';});}}
  $('modeCar').onclick=()=>updateTravelMode('driving');$('modeWalk').onclick=()=>updateTravelMode('walking');
- $('startnav').onclick=()=>{if(!activeRoute||!navSteps.length)return;navigating=true;cameraFollow=true;$('locate').classList.add('active');$('overview').style.display='block';stepIndex=0;lastSpokenStep=-1;lastSpokenStage=0;document.body.classList.add('nav-active');$('startnav').style.display='none';$('stopnav').style.display='block';showStep();ensureGpsWatch();status.textContent='Navigation active · keep this page open';if(current){const camera={center:current,zoom:16,duration:650};if(smoothedHeading!==null)camera.bearing=smoothedHeading;map.easeTo(camera);}};
- $('stopnav').onclick=()=>{navigating=false;cameraFollow=false;$('locate').classList.remove('active');$('overview').style.display='none';document.body.classList.remove('nav-active');if('speechSynthesis'in window)window.speechSynthesis.cancel();$('stopnav').style.display='none';$('startnav').style.display='block';$('startnav').textContent='Resume';status.textContent='Navigation paused';};
+ let navigationWakeLock=null;
+ async function requestNavigationWakeLock(){
+  if(!navigating||!('wakeLock'in navigator)||document.visibilityState!=='visible')return;
+  try{
+   if(navigationWakeLock&&!navigationWakeLock.released)return;
+   navigationWakeLock=await navigator.wakeLock.request('screen');
+   navigationWakeLock.addEventListener('release',()=>{navigationWakeLock=null;if(navigating&&document.visibilityState==='visible')setTimeout(requestNavigationWakeLock,250);},{once:true});
+  }catch(error){navigationWakeLock=null;status.textContent='Screen may lock automatically on this device · keep navigation open';}
+ }
+ async function releaseNavigationWakeLock(){
+  const lock=navigationWakeLock;navigationWakeLock=null;
+  if(lock&&!lock.released){try{await lock.release();}catch(error){}}
+ }
+ document.addEventListener('visibilitychange',()=>{if(navigating&&document.visibilityState==='visible')requestNavigationWakeLock();});
+ window.addEventListener('pageshow',()=>{if(navigating)requestNavigationWakeLock();});
+ $('startnav').onclick=()=>{if(!activeRoute||!navSteps.length)return;navigating=true;requestNavigationWakeLock();cameraFollow=true;$('locate').classList.add('active');$('overview').style.display='block';stepIndex=0;lastSpokenStep=-1;lastSpokenStage=0;document.body.classList.add('nav-active');$('startnav').style.display='none';$('stopnav').style.display='block';showStep();ensureGpsWatch();status.textContent='Navigation active · keep this page open';if(current){const camera={center:current,zoom:16,duration:650};if(smoothedHeading!==null)camera.bearing=smoothedHeading;map.easeTo(camera);}};
+ $('stopnav').onclick=()=>{navigating=false;releaseNavigationWakeLock();cameraFollow=false;$('locate').classList.remove('active');$('overview').style.display='none';document.body.classList.remove('nav-active');if('speechSynthesis'in window)window.speechSynthesis.cancel();$('stopnav').style.display='none';$('startnav').style.display='block';$('startnav').textContent='Resume';status.textContent='Navigation paused';};
  $('voice').onclick=()=>{voiceEnabled=!voiceEnabled;$('voice').textContent=voiceEnabled?'🔊':'🔇';$('voice').setAttribute('aria-label',voiceEnabled?'Turn voice guidance off':'Turn voice guidance on');$('voice').title=voiceEnabled?'Voice guidance on':'Voice guidance off';$('voice').setAttribute('aria-pressed',String(voiceEnabled));$('voiceSelect').classList.toggle('visible',voiceEnabled);if(voiceEnabled)refreshVoiceOptions();if(!voiceEnabled&&'speechSynthesis'in window)window.speechSynthesis.cancel();else if(navigating){lastSpokenStage=0;const pos=activeRoute&&current?measureRoutePosition(current,activeRoute.geometry.coordinates,activeRoute.segmentLengths,activeRoute.cumulativeLengths):null;if(pos)announceManeuver(Math.max(0,(navStepProgress[stepIndex]||0)-pos.alongMeters));}};
  $('voiceSelect').addEventListener('change',()=>{if('speechSynthesis'in window)window.speechSynthesis.cancel();});
  $('overview').onclick=()=>{if(!activeRoute)return;cameraFollow=false;$('locate').classList.remove('active');const cs=activeRoute.geometry.coordinates;const bounds=cs.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(cs[0],cs[0]));map.fitBounds(bounds,{padding:{top:document.body.classList.contains('nav-active')?230:80,bottom:100,left:35,right:35},maxZoom:15,duration:650});status.textContent='Route overview · tap the location button to resume following';};
