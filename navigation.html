@@ -53,7 +53,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
 <div class="searchrow"><input id="search" type="search" placeholder="Search place or address…" autocomplete="off"><button id="clear" aria-label="Clear search">×</button></div>
 <div id="results" class="results"></div>
 <div id="catalogResults" class="results"></div>
-<div class="routebar"><select id="mode" aria-label="Travel mode"><option value="driving">Car</option><option value="walking">Walking · coming soon</option></select><button id="route" class="primary" disabled>Route</button></div>
+<div class="routebar"><select id="mode" aria-label="Travel mode"><option value="driving">Car</option><option value="walking">Walking</option></select><button id="route" class="primary" disabled>Route</button></div>
 <div id="routeinfo" class="routeinfo">Choose a destination or use your current location.</div>
 <div id="routechoices" class="routechoices" aria-label="Route alternatives" style="display:none"></div>
 <div id="guidance" class="panel" style="display:none;margin-top:10px"><div class="navhead"><strong id="maneuver">Ready to navigate</strong><button id="voice" type="button" aria-pressed="true">Voice: On</button></div><div id="maneuverdetail" class="routeinfo">Start navigation to receive turn instructions.</div><div id="hazardwarning" role="status" style="display:none"></div><div id="roadwarnings" aria-label="Verified road condition warnings" style="display:none"></div><div id="progress-track"><div id="progress-fill"></div></div><div id="navmetrics" class="routeinfo"></div><button id="startnav" class="primary" type="button" style="width:100%;margin-top:8px" disabled>Start navigation</button><button id="stopnav" type="button" style="width:100%;margin-top:8px;display:none">End navigation</button></div>
@@ -88,6 +88,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
  let roadEnrichmentController=null,roadEnrichmentRequestId=0;const roadEnrichmentCache=new Map();
  let current=null,destination=null,gpsMarker=null,destMarker=null,watchId=null,searchTimer=null,lastSearch=0,searchController=null,searchRequestId=0,places=[],activeRoute=null,routeCandidates=[],selectedRouteIndex=0,routeProvider='primary',navSteps=[],navStepProgress=[],stepIndex=0,navigating=false,voiceEnabled=true,lastReroute=0,lastSpokenStep=-1,lastSpokenStage=0,currentSpeed=0,lastCameraUpdate=0,cameraFollow=true,smoothedHeading=null,currentHeading=null,routeRequestId=0,routeRequestController=null,lastMatchedAlong=0,currentAccuracy=30,offRouteSamples=0,lastGuidanceGpsPoint=null,lastGuidanceGpsTime=0;
  const routeSource='route-line';
+ function formatDuration(seconds){const totalMinutes=Math.max(1,Math.round(Number(seconds||0)/60));if(totalMinutes>=60){const hours=Math.floor(totalMinutes/60),minutes=totalMinutes%60;return hours+' h '+minutes+' min';}return totalMinutes+' min';}
  map.on('load',()=>{map.addSource(routeSource,{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'route-line',type:'line',source:routeSource,paint:{'line-color':['case',['==',['get','selected'],true],'#20c878','#4b91d1'],'line-width':['case',['==',['get','selected'],true],6,4],'line-opacity':['case',['==',['get','selected'],true],.95,.62]}});map.addSource('smg-places',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'smg-place-dots',type:'circle',source:'smg-places',paint:{'circle-radius':6,'circle-color':'#20b56b','circle-stroke-color':'#fff','circle-stroke-width':1.5}});map.on('click','smg-place-dots',e=>{const p=e.features&&e.features[0]&&e.features[0].properties;if(p)setDestination(Number(p.lng),Number(p.lat),p.name);});map.on('mouseenter','smg-place-dots',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','smg-place-dots',()=>map.getCanvas().style.cursor='');status.textContent='Map ready · getting your location…';loadSanMarynaPlaces();acquireGpsPosition(true).catch(()=>{status.textContent='Map ready · location permission is needed to set your starting point';});});
  async function loadSanMarynaPlaces(){
   let loadedFrom='GitHub catalog';
@@ -255,7 +256,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   const progress=routeRatio*100;
   $('progress-fill').style.width=progress.toFixed(1)+'%';
   $('maneuverdetail').textContent=(bestDist>=1000?(bestDist/1000).toFixed(1)+' km':Math.round(bestDist)+' m')+' · '+(step.name||'');
-  $('navmetrics').textContent='Remaining '+(remaining/1000).toFixed(1)+' km · ETA '+Math.max(1,Math.round(activeRoute.duration*remaining/Math.max(1,activeRoute.distance)/60))+' min · '+Math.round(currentSpeed)+' km/h';
+  $('navmetrics').textContent='Remaining '+(remaining/1000).toFixed(1)+' km · ETA '+formatDuration(Math.max(60,activeRoute.duration*remaining/Math.max(1,activeRoute.distance)))+' · '+Math.round(currentSpeed)+' km/h';
   if(remaining<35&&haversine(current,destination)<40){
    $('maneuver').textContent='You have arrived';$('maneuverdetail').textContent='Destination reached';$('progress-fill').style.width='100%';
    speak('You have arrived at your destination');navigating=false;$('stopnav').style.display='none';$('startnav').style.display='block';$('startnav').textContent='Start navigation';document.body.classList.remove('nav-active');
@@ -282,8 +283,8 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   if(!response.ok){let errorPayload=null;try{errorPayload=await response.json();}catch{}if(response.status===422&&errorPayload&&errorPayload.code==='NoRoutingCoverage')throw Error('Routing is online, but no road network is configured for this area yet.');throw Error((errorPayload&&errorPayload.message)||('Routing service returned HTTP '+response.status));}
   return normalizeOsrmPayload(await response.json());
  }
- async function fetchValhallaRoutes(from,to,signal){
-  const request={locations:[{lat:from[1],lon:from[0]},{lat:to[1],lon:to[0]}],costing:'auto',alternates:2,format:'osrm',shape_format:'geojson',units:'kilometers',language:'en-US'};
+ async function fetchValhallaRoutes(from,to,signal,costing='auto'){
+  const request={locations:[{lat:from[1],lon:from[0]},{lat:to[1],lon:to[0]}],costing:costing,alternates:2,format:'osrm',shape_format:'geojson',units:'kilometers',language:'en-US'};
   const url=VALHALLA_BASE+'/route?json='+encodeURIComponent(JSON.stringify(request));
   const response=await fetch(url,{headers:{'Accept':'application/json','X-Client-Id':'SanMarynaGO'},signal:signal});
   if(!response.ok)throw Error('Valhalla returned HTTP '+response.status);
@@ -299,7 +300,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   return merged.sort((a,b)=>a.duration-b.duration).slice(0,3);
  }
  async function requestDrivingRoute(from,to,signal){
-  const results=await Promise.allSettled([fetchValhallaRoutes(from,to,signal),fetchOsrmRoute(ROUTING_CONFIG.osrmBaseUrl,from,to,signal)]);
+  const results=await Promise.allSettled([fetchValhallaRoutes(from,to,signal,'auto'),fetchOsrmRoute(ROUTING_CONFIG.osrmBaseUrl,from,to,signal)]);
   if(signal&&signal.aborted)throw new DOMException('Aborted','AbortError');
   const valhalla=results[0].status==='fulfilled'?results[0].value:[];
   const osrm=results[1].status==='fulfilled'?results[1].value:[];
@@ -309,6 +310,10 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
    throw Error(errors.join(' · ')||'No route found');
   }
   return {routes:routes,provider:valhalla.length?'valhalla+osrm':'osrm'};
+ }
+ async function requestWalkingRoute(from,to,signal){
+  const routes=await fetchValhallaRoutes(from,to,signal,'pedestrian');
+  return {routes:mergeDistinctRoutes([routes]),provider:'valhalla-pedestrian'};
  }
  const ROAD_ENRICHMENT_CONFIG={endpoint:(window.SANMARYNA_ROAD_ENRICHMENT_URL||'').trim()};
  function simplifyRouteForEnrichment(coordinates,maxPoints=180){
@@ -385,7 +390,8 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   const features=routeCandidates.map((candidate,i)=>({type:'Feature',properties:{selected:i===index,routeIndex:i},geometry:candidate.geometry}));
   map.getSource(routeSource).setData({type:'FeatureCollection',features});
   const providerWarning=routeProvider==='public-demo-fallback'?' · WARNING: using public test fallback':'';
-  info.textContent=(route.distance/1000).toFixed(1)+' km · about '+Math.round(route.duration/60)+' min · driving'+providerWarning+(routeCandidates.length>1&&!navigating?' · Tap another route line to select it':'');
+  const travelMode=$('mode').value==='walking'?'walking':'driving';
+  info.textContent=(route.distance/1000).toFixed(1)+' km · about '+formatDuration(route.duration)+' · '+travelMode+providerWarning+(routeCandidates.length>1&&!navigating?' · Tap another route line to select it':'');
   $('guidance').style.display='block';$('startnav').disabled=!navSteps.length;
   if(isReroute){navigating=true;$('startnav').style.display='none';$('stopnav').style.display='block';}
   else{$('startnav').style.display='block';$('startnav').textContent='Start navigation';$('stopnav').style.display='none';}
@@ -406,7 +412,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   routeCandidates.forEach((route,index)=>{
    const button=document.createElement('button');button.type='button';button.className='route-option';button.setAttribute('aria-pressed',String(index===selectedRouteIndex));
    const label=document.createElement('span');const metrics=getRouteChoiceMetrics(route,fastest);const title=document.createElement('b');title.textContent='Route '+(index+1)+(metrics.isFastest?' · Fastest':'');
-   const detail=document.createElement('small');detail.textContent=metrics.distanceKm.toFixed(1)+' km · '+metrics.durationMinutes+' min'+(metrics.deltaSeconds>=60?' · +'+Math.round(metrics.deltaSeconds/60)+' min vs fastest':metrics.deltaSeconds>15?' · +'+metrics.deltaSeconds+' sec vs fastest':'');
+   const detail=document.createElement('small');detail.textContent=metrics.distanceKm.toFixed(1)+' km · '+formatDuration(route.duration)+(metrics.deltaSeconds>=60?' · +'+formatDuration(metrics.deltaSeconds)+' vs fastest':metrics.deltaSeconds>15?' · +'+metrics.deltaSeconds+' sec vs fastest':'');
    label.append(title,detail);const selected=document.createElement('strong');selected.textContent=index===selectedRouteIndex?'Selected':'Choose';
    button.append(label,selected);button.onclick=()=>{if(navigating)return;applyRouteCandidate(index,false);};box.append(button);
   });
@@ -414,14 +420,14 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
  }
  async function buildRoute(isReroute=false){
   if(!destination)throw Error('Choose a destination first.');if(!current){info.textContent='Getting your GPS position…';await acquireGpsPosition(false);}
-  if($('mode').value!=='driving')throw Error('Walking routes will be enabled when a walking router is connected.');
+  const travelMode=$('mode').value==='walking'?'walking':'driving';
   if(routeRequestController)routeRequestController.abort();
   const requestId=++routeRequestId,controller=new AbortController();routeRequestController=controller;const requestedDestination=destination.slice();
   let timedOut=false;
   const timeout=setTimeout(()=>{timedOut=true;controller.abort();},45000);
   if(!isReroute){info.textContent='Building route options… the test server may need time to wake up.';$('route').disabled=true;}
   let result;
-  try{result=await requestDrivingRoute(current.slice(),requestedDestination,controller.signal);}
+  try{result=travelMode==='walking'?await requestWalkingRoute(current.slice(),requestedDestination,controller.signal):await requestDrivingRoute(current.slice(),requestedDestination,controller.signal);}
   catch(e){
    if(requestId!==routeRequestId)return;
    if(timedOut)throw Error('Routing server did not respond within 45 seconds. Please try again.');
