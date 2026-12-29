@@ -540,7 +540,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
  }
  async function setDestinationFromLongPress(point){
   const location=map.unproject(point),lng=location.lng,lat=location.lat;
-  if(!routeStart&&!current){routeStart=[lng,lat];manualStart=true;const el=document.createElement('div');el.className='marker';el.style.background='#20c878';if(gpsMarker)gpsMarker.remove();gpsMarker=new maplibregl.Marker({element:el}).setLngLat(routeStart).addTo(map);renderWaypoints();updateWaypointToolsVisibility();$('search').value='Getting starting address…';info.textContent='Starting point selected · now choose a destination.';}
+  if(!routeStart&&!current){routeStart=[lng,lat];manualStart=true;const el=document.createElement('div');el.className='marker';el.style.background='#20c878';if(gpsMarker)gpsMarker.remove();gpsMarker=new maplibregl.Marker({element:el}).setLngLat(routeStart).addTo(map);renderWaypoints();updateWaypointToolsVisibility();$('search').value='Getting starting address…';info.textContent='Starting point selected · now choose a destination.';if(destination)buildRoute(false).catch(error=>{if(error&&error.name!=='AbortError')info.textContent=error.message||'Could not build route';});}
   else if(addStopMode&&destination){addWaypoint(lng,lat,'Map stop');$('search').value='Getting address…';}else{setDestination(lng,lat,'Selected map point');$('search').value='Getting address…';}
   info.textContent='Finding the address of the selected point…';
   try{
