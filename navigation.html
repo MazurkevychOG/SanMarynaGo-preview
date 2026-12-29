@@ -423,12 +423,11 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   routeCandidates.forEach((route,index)=>{
    const button=document.createElement('button');button.type='button';button.className='route-option';button.setAttribute('aria-pressed',String(index===selectedRouteIndex));
    const metrics=getRouteChoiceMetrics(route,fastest);
-   const number=document.createElement('span');number.className='route-number';number.textContent=String(index+1);
    const distance=document.createElement('span');distance.className='route-metric';distance.textContent=metrics.distanceKm.toFixed(1)+' km';
    const duration=document.createElement('span');duration.className='route-metric';duration.textContent=formatDuration(route.duration);
-   button.append(number,distance,duration);
+   button.append(distance,duration);
    if(metrics.deltaSeconds>15){const delta=document.createElement('span');delta.className='route-delta';delta.textContent='+'+Math.max(1,Math.round(metrics.deltaSeconds/60));button.append(delta);}
-   button.title='Route '+(index+1);
+   button.title='Alternative route';
    button.onclick=()=>{if(navigating)return;applyRouteCandidate(index,false);};box.append(button);
   });
   box.style.display='flex';
