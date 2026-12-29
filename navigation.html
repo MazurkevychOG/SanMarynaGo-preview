@@ -220,6 +220,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   },500);
  });
  $('clear').onclick=()=>{
+  const collapseEmptySearch=!destination&&!manualStart&&!routeWaypoints.length&&!$('search').value.trim();
   clearTimeout(searchTimer);searchRequestId++;if(searchController){searchController.abort();searchController=null;}
   $('search').value='';$('results').style.display='none';$('catalogResults').style.display='none';
   destination=null;manualStart=null;manualStartName='';editingStart=false;if(destMarker){destMarker.remove();destMarker=null;}
@@ -231,6 +232,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   map.getSource(routeSource)?.setData({type:'FeatureCollection',features:[]});
   info.textContent=current?'GPS ready · choose a new destination.':'Getting your GPS position…';
   if(current)map.flyTo({center:current,zoom:15});
+  if(collapseEmptySearch&&!document.body.classList.contains('nav-active')){searchPanel.classList.add('collapsed');document.body.classList.add('search-collapsed');positionMapActions();requestAnimationFrame(()=>map.resize());}
  };
  function updateGpsAltitude(altitude){const wrap=$('live-altitude-wrap');if(Number.isFinite(altitude)&&altitude>50){$('live-altitude').textContent=Math.round(altitude)+' m';wrap.style.display='block';}else{wrap.style.display='none';}}
  function updateRouteGrade(alongMeters){const wrap=$('live-grade-wrap');if(!elevationProfile||!Number.isFinite(alongMeters)){wrap.style.display='none';return;}const samples=elevationProfile.samples;if(samples.length<3){wrap.style.display='none';return;}let index=0;for(let i=1;i<samples.length;i++){if(Math.abs(samples[i].distance-alongMeters)<Math.abs(samples[index].distance-alongMeters))index=i;}const before=samples[Math.max(0,index-1)],after=samples[Math.min(samples.length-1,index+1)],run=after.distance-before.distance;if(run<80||!Number.isFinite(before.elevation)||!Number.isFinite(after.elevation)){wrap.style.display='none';return;}const grade=(after.elevation-before.elevation)/run*100;if(Math.abs(grade)<=10){wrap.style.display='none';return;}const rounded=Math.round(grade);$('live-grade').textContent=(rounded>0?'↑ +':'↓ ')+rounded+'%';$('live-grade').style.color=grade>0?'#20c878':'#55a9ff';wrap.style.display='block';}
