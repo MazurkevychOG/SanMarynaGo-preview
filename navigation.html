@@ -527,9 +527,11 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
    row.append(handle,marker,name);
    if(point.kind==='start'){
     const edit=document.createElement('button');edit.type='button';edit.textContent='✎';edit.title='Edit starting point';edit.setAttribute('aria-label','Edit starting point');edit.onclick=()=>{editingStart=true;addStopMode=false;$('addStop').setAttribute('aria-pressed','false');$('search').value='';$('search').placeholder='Search new starting point…';$('search').focus();info.textContent='Choose a new starting point in search or press and hold on the map.';};row.append(edit);
-   }else if(point.kind==='stop'){
-    const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Remove stop';remove.onclick=()=>removeWaypoint(index-1);row.append(remove);
+   }else if(point.kind==='stop'||point.kind==='destination'){
+    const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title=point.kind==='destination'?'Remove destination':'Remove stop';remove.setAttribute('aria-label',remove.title);remove.onclick=()=>removeRoutePoint(index);row.append(remove);
+    if(point.kind==='stop'){
     const markerEl=document.createElement('div');markerEl.textContent=String(index);markerEl.style.cssText='width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#1769aa;color:#fff;border:2px solid #fff;font-weight:800;font-size:12px;box-shadow:0 1px 8px #0009';waypointMarkers.push(new maplibregl.Marker({element:markerEl}).setLngLat(point.coords).addTo(map));
+    }
    }
    const clearDragStyles=()=>{row.classList.remove('dragging');list.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));};
    row.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',String(index));e.dataTransfer.effectAllowed='move';row.classList.add('dragging');});
@@ -545,6 +547,28 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   });
   $('clearStops').style.display=routeWaypoints.length?'block':'none';
  }
+  function removeRoutePoint(index){
+   const points=[{coords:(manualStart||current).slice(),name:manualStart?(manualStartName||'Selected start'):'Current location',kind:'start'},...routeWaypoints.map(point=>({coords:point.coords.slice(),name:point.name,kind:'stop'})),...(destination?[{coords:destination.slice(),name:destinationName||'Selected destination',kind:'destination'}]:[])];
+   if(index<=0||index!==points.length-1)return;
+   points.splice(index,1);
+   if(points.length<2){
+    routeRequestId++;if(routeRequestController){routeRequestController.abort();routeRequestController=null;}
+    destination=null;destinationName='';routeWaypoints=[];activeRoute=null;routeCandidates=[];navSteps=[];navStepProgress=[];selectedRouteIndex=0;
+    if(destMarker){destMarker.remove();destMarker=null;}
+    map.getSource(routeSource)?.setData({type:'FeatureCollection',features:[]});
+    $('routechoices').replaceChildren();$('routechoices').style.display='none';$('startnav').style.display='none';$('panelGo').style.display='none';
+    $('live-distance').textContent='—';$('live-eta').textContent='—';
+    renderWaypoints();updateWaypointToolsVisibility();info.textContent='Destination removed · choose a new destination.';
+    return;
+   }
+   destination=points[points.length-1].coords.slice();destinationName=points[points.length-1].name;
+   routeWaypoints=points.slice(1,-1).map(point=>({coords:point.coords.slice(),name:point.name}));
+   if(destMarker)destMarker.remove();
+   const markerEl=document.createElement('div');markerEl.style.cssText='width:18px;height:18px;border-radius:50% 50% 50% 0;background:#e05252;border:3px solid white;transform:rotate(-45deg);box-shadow:0 1px 8px #0009';
+   destMarker=new maplibregl.Marker({element:markerEl}).setLngLat(destination).addTo(map);
+   renderWaypoints();updateWaypointToolsVisibility();info.textContent='Destination removed · previous stop is now the finish · recalculating…';
+   buildRoute(false).catch(error=>{if(error&&error.name!=='AbortError')info.textContent=error.message||'Could not build route';});
+  }
   function addWaypoint(lng,lat,label){if(!destination){info.textContent='Choose your final destination first.';return;}if(routeWaypoints.length>=8){info.textContent='You can add up to 8 stops.';return;}routeWaypoints.push({coords:[lng,lat],name:String(label||'Selected stop')});addStopMode=false;$('addStop').setAttribute('aria-pressed','false');$('search').placeholder='Search place or address…';renderWaypoints();info.textContent='Stop added · recalculating route…';buildRoute(false).catch(error=>{if(error&&error.name!=='AbortError')info.textContent=error.message||'Could not build route';});}
   function moveWaypoint(index,delta){const target=index+delta;if(target<0||target>=routeWaypoints.length)return;[routeWaypoints[index],routeWaypoints[target]]=[routeWaypoints[target],routeWaypoints[index]];renderWaypoints();buildRoute(false).catch(error=>{if(error&&error.name!=='AbortError')info.textContent=error.message||'Could not build route';});}
   function removeWaypoint(index){routeWaypoints.splice(index,1);renderWaypoints();if(destination)buildRoute(false).catch(error=>{if(error&&error.name!=='AbortError')info.textContent=error.message||'Could not build route';});}
