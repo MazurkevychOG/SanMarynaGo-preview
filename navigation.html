@@ -585,7 +585,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
  document.addEventListener('visibilitychange',()=>{if(navigating&&document.visibilityState==='visible')requestNavigationWakeLock();});
  window.addEventListener('pageshow',()=>{if(navigating)requestNavigationWakeLock();});
  const panelGo=$('panelGo'),mapGo=$('startnav');
- function syncGoButtons(){const ready=!!activeRoute&&navSteps.length>0&&!document.body.classList.contains('nav-active');mapGo.style.display=ready?'block':'none';panelGo.style.display=ready?'flex':'none';$('voice').style.display=ready?'flex':'none';panelGo.disabled=!ready||mapGo.disabled;panelGo.textContent=mapGo.textContent||'GO';}
+ function syncGoButtons(){const ready=!!activeRoute&&navSteps.length>0&&!document.body.classList.contains('nav-active');mapGo.style.display=ready?'block':'none';panelGo.style.display=ready?'flex':'none';$('modeCar').style.display=ready?'flex':'none';$('modeWalk').style.display=ready?'flex':'none';$('voice').style.display=ready?'flex':'none';panelGo.disabled=!ready||mapGo.disabled;panelGo.textContent=mapGo.textContent||'GO';}
  panelGo.onclick=()=>{if(!panelGo.disabled)mapGo.click();};
  new MutationObserver(syncGoButtons).observe(mapGo,{attributes:true,attributeFilter:['style','disabled']});
  new MutationObserver(syncGoButtons).observe(document.body,{attributes:true,attributeFilter:['class']});
