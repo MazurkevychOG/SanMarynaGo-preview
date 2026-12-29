@@ -542,6 +542,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
  function setManualStart(lng,lat,label){manualStart=[Number(lng),Number(lat)];manualStartName=String(label||'Selected location');editingStart=false;$('search').value=manualStartName;$('search').placeholder='Search place or address…';$('results').style.display='none';$('catalogResults').style.display='none';renderWaypoints();updateWaypointToolsVisibility();info.textContent='Starting point updated · recalculating route…';buildRoute(false).catch(error=>{if(error&&error.name!=='AbortError')info.textContent=error.message||'Could not build route';});}
  async function setDestinationFromLongPress(point){
   const location=map.unproject(point),lng=location.lng,lat=location.lat;
+  $('search').value='';$('results').style.display='none';$('catalogResults').style.display='none';
   if(editingStart){setManualStart(lng,lat,'Selected map point');}else if(destination){addWaypoint(lng,lat,'Map stop');}else{setDestination(lng,lat,'Selected map point');}
   info.textContent='Finding the address of the selected point…';
   try{
