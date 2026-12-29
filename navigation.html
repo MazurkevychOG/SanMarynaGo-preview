@@ -335,7 +335,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   return normalizeOsrmPayload(await response.json());
  }
  async function fetchValhallaRoutes(from,to,signal,costing='auto',vias=[]){
-   const locations=[from,...vias,to].map(point=>({lat:point[1],lon:point[0]}));const request={locations:locations,costing:costing,alternates:(costing==='pedestrian'||vias.length)?0:2,format:'osrm',shape_format:'geojson',units:'kilometers',language:'en-US'};
+   const locations=[from,...vias,to].map(point=>({lat:point[1],lon:point[0],type:'break'}));const request={locations:locations,costing:costing,alternates:(costing==='pedestrian'||vias.length)?0:2,directions_options:{units:'kilometers',format:'osrm',shape_format:'geojson',language:'en-US'}};
   const url=VALHALLA_BASE+'/route?json='+encodeURIComponent(JSON.stringify(request));
   const response=await fetch(url,{headers:{'Accept':'application/json','X-Client-Id':'SanMarynaGO'},signal:signal});
   if(!response.ok)throw Error('Valhalla returned HTTP '+response.status);
