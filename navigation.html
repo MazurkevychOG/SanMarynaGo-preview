@@ -59,6 +59,13 @@ body.nav-active #live-altitude-wrap,body.nav-active #live-grade-wrap{padding-lef
 
 #editroute{position:absolute;z-index:7;left:12px;top:calc(12px + env(safe-area-inset-top,0px));display:none;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.30);backdrop-filter:blur(8px);color:var(--text);border:1px solid rgba(255,255,255,.35);font-size:13px;font-weight:700}
 body.nav-active #editroute{display:block}
+
+/* Keep right-side map controls safely inside the visible viewport. */
+.maplibregl-ctrl-bottom-right{right:max(18px,calc(env(safe-area-inset-right,0px) + 12px))!important;bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}
+body.nav-active .maplibregl-ctrl-bottom-right{bottom:calc(142px + env(safe-area-inset-bottom,0px))!important}
+#map-actions{right:max(22px,calc(env(safe-area-inset-right,0px) + 16px))}
+body.nav-active #map-actions{right:max(22px,calc(env(safe-area-inset-right,0px) + 16px))}
+@media(min-width:700px){.maplibregl-ctrl-bottom-right{right:24px!important;bottom:24px!important}body.nav-active .maplibregl-ctrl-bottom-right{bottom:160px!important}#map-actions,body.nav-active #map-actions{right:28px}}
 </style>
 </head>
 <body>
