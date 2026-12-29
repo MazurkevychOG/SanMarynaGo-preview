@@ -238,13 +238,10 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   }
  }
  // Routing provider adapter: UI and guidance consume one normalized route shape.
- const ROUTING_CONFIG={provider:'osrm',osrmBaseUrl:(window.SANMARYNA_ROUTING_BASE_URL||'https://sanmarynago-routing-demo.onrender.com').replace(/\/$/,'')};
+ const ROUTING_CONFIG={provider:'multi',osrmBaseUrl:(window.SANMARYNA_ROUTING_BASE_URL||'https://sanmarynago-routing-demo.onrender.com').replace(/\/$/,'')};
+ const VALHALLA_BASE=(window.SANMARYNA_VALHALLA_URL||'https://valhalla1.openstreetmap.de').replace(/\/$/,'');
  const PUBLIC_OSRM_FALLBACK='https://router.project-osrm.org';
- async function fetchOsrmRoute(base,from,to,signal){
-  const url=base.replace(/\/$/,'')+'/route/v1/driving/'+from.join(',')+';'+to.join(',')+'?alternatives=3&overview=full&geometries=geojson&steps=true';
-  const response=await fetch(url,{headers:{'Accept':'application/json'},signal:signal});
-  if(!response.ok){let errorPayload=null;try{errorPayload=await response.json();}catch{}if(response.status===422&&errorPayload&&errorPayload.code==='NoRoutingCoverage')throw Error('Routing is online, but no road network is configured for this area yet.');throw Error((errorPayload&&errorPayload.message)||('Routing service returned HTTP '+response.status));}
-  const payload=await response.json();
+ async function normalizeOsrmPayload(payload){
   if(payload.code!=='Ok'||!Array.isArray(payload.routes)||!payload.routes.length)throw Error(payload.message||'No route found');
   const routes=payload.routes.map(route=>{
    if(!route.geometry||!Array.isArray(route.geometry.coordinates)||route.geometry.coordinates.length<2||!Number.isFinite(route.distance)||route.distance<=0||!Number.isFinite(route.duration)||route.duration<=0)return null;
@@ -255,17 +252,39 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
   if(!routes.length)throw Error('Routing service returned no valid route options');
   return routes;
  }
+ async function fetchOsrmRoute(base,from,to,signal){
+  const url=base.replace(/\/$/,'')+'/route/v1/driving/'+from.join(',')+';'+to.join(',')+'?alternatives=3&overview=full&geometries=geojson&steps=true';
+  const response=await fetch(url,{headers:{'Accept':'application/json'},signal:signal});
+  if(!response.ok){let errorPayload=null;try{errorPayload=await response.json();}catch{}if(response.status===422&&errorPayload&&errorPayload.code==='NoRoutingCoverage')throw Error('Routing is online, but no road network is configured for this area yet.');throw Error((errorPayload&&errorPayload.message)||('Routing service returned HTTP '+response.status));}
+  return normalizeOsrmPayload(await response.json());
+ }
+ async function fetchValhallaRoutes(from,to,signal){
+  const request={locations:[{lat:from[1],lon:from[0]},{lat:to[1],lon:to[0]}],costing:'auto',alternates:2,format:'osrm',shape_format:'geojson',units:'kilometers',language:'en-US'};
+  const url=VALHALLA_BASE+'/route?json='+encodeURIComponent(JSON.stringify(request));
+  const response=await fetch(url,{headers:{'Accept':'application/json','X-Client-Id':'SanMarynaGO'},signal:signal});
+  if(!response.ok)throw Error('Valhalla returned HTTP '+response.status);
+  return normalizeOsrmPayload(await response.json());
+ }
+ function mergeDistinctRoutes(routeGroups){
+  const merged=[],signatures=new Set();
+  routeGroups.forEach(group=>(group||[]).forEach(route=>{
+   const points=route.geometry.coordinates,signature=[points.length,...[0,.25,.5,.75,1].map(f=>{const p=points[Math.min(points.length-1,Math.round((points.length-1)*f))];return Number(p[0]).toFixed(3)+','+Number(p[1]).toFixed(3);})].join('|');
+   if(signatures.has(signature))return;
+   signatures.add(signature);merged.push(route);
+  }));
+  return merged.sort((a,b)=>a.duration-b.duration).slice(0,3);
+ }
  async function requestDrivingRoute(from,to,signal){
-  if(ROUTING_CONFIG.provider!=='osrm')throw Error('The selected routing provider is not configured.');
-  try{return {routes:await fetchOsrmRoute(ROUTING_CONFIG.osrmBaseUrl,from,to,signal),provider:'primary'};}
-  catch(primaryError){
-   if(signal&&signal.aborted)throw primaryError;
-   const allowFallback=window.SANMARYNA_ALLOW_PUBLIC_ROUTING_FALLBACK===true;
-   const primaryIsDemo=ROUTING_CONFIG.osrmBaseUrl===PUBLIC_OSRM_FALLBACK;
-   if(!allowFallback||primaryIsDemo)throw Error(primaryError.message||'Routing service unavailable');
-   try{return {routes:await fetchOsrmRoute(PUBLIC_OSRM_FALLBACK,from,to,signal),provider:'public-demo-fallback'};}
-   catch(fallbackError){throw Error('Own routing server and public test fallback are unavailable. '+(fallbackError.message||''));}
+  const results=await Promise.allSettled([fetchValhallaRoutes(from,to,signal),fetchOsrmRoute(ROUTING_CONFIG.osrmBaseUrl,from,to,signal)]);
+  if(signal&&signal.aborted)throw new DOMException('Aborted','AbortError');
+  const valhalla=results[0].status==='fulfilled'?results[0].value:[];
+  const osrm=results[1].status==='fulfilled'?results[1].value:[];
+  const routes=mergeDistinctRoutes([valhalla,osrm]);
+  if(!routes.length){
+   const errors=results.filter(x=>x.status==='rejected').map(x=>x.reason&&x.reason.message).filter(Boolean);
+   throw Error(errors.join(' · ')||'No route found');
   }
+  return {routes:routes,provider:valhalla.length?'valhalla+osrm':'osrm'};
  }
  const ROAD_ENRICHMENT_CONFIG={endpoint:(window.SANMARYNA_ROAD_ENRICHMENT_URL||'').trim()};
  function simplifyRouteForEnrichment(coordinates,maxPoints=180){
