@@ -511,7 +511,8 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
  }
  function renderWaypoints(){
   const list=$('waypointList');if(!list)return;list.replaceChildren();waypointMarkers.forEach(marker=>marker.remove());waypointMarkers=[];
-  const points=[{coords:(manualStart||current||[0,0]).slice(),name:manualStart?(manualStartName||'Selected start'):'Current location',kind:'start'},...routeWaypoints.map(point=>({coords:point.coords,name:point.name,kind:'stop'})),...(destination?[{coords:destination.slice(),name:'Selected destination',kind:'destination'}]:[])];
+  const hasRoutePoints=!!manualStart||!!destination||routeWaypoints.length>0;
+  const points=hasRoutePoints?[{coords:(manualStart||current||[0,0]).slice(),name:manualStart?(manualStartName||'Selected start'):'Current location',kind:'start'},...routeWaypoints.map(point=>({coords:point.coords,name:point.name,kind:'stop'})),...(destination?[{coords:destination.slice(),name:'Selected destination',kind:'destination'}]:[])]:[];
   points.forEach((point,index)=>{
    const row=document.createElement('div');row.className='waypoint-row'+(point.kind==='start'?' start-point':point.kind==='destination'?' destination-point':'');row.dataset.routeIndex=String(index);row.draggable=true;
    const handle=document.createElement('span');handle.className='drag-handle';handle.textContent='⠿';handle.title='Drag to reorder route points';
