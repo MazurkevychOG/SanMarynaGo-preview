@@ -473,6 +473,7 @@ const map=new maplibregl.Map({container:'map',style:{version:8,sources:{osm:{typ
   routeCandidates=result.routes;routeProvider=result.provider;
   const fastestIndex=routeCandidates.reduce((best,route,index,all)=>route.duration<all[best].duration?index:best,0);
   applyRouteCandidate(fastestIndex,isReroute);
+  searchPanel.classList.remove('collapsed');document.body.classList.remove('search-collapsed');positionMapActions();
  }
  function updateTravelMode(mode){travelMode=mode==='walking'?'walking':'driving';$('modeCar').setAttribute('aria-pressed',String(travelMode==='driving'));$('modeWalk').setAttribute('aria-pressed',String(travelMode==='walking'));if(destination){info.textContent='Recalculating '+(travelMode==='walking'?'walking':'driving')+' route…';buildRoute(false).catch(e=>{if(e&&e.name!=='AbortError')info.textContent=e.message||'Could not build route';});}}
  $('modeCar').onclick=()=>updateTravelMode('driving');$('modeWalk').onclick=()=>updateTravelMode('walking');
