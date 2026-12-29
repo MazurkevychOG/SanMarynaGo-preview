@@ -308,7 +308,7 @@ const map=new maplibregl.Map({container:'map',style:{version:8,sources:{osm:{typ
   return routes;
  }
  async function fetchOsrmRoute(base,from,to,signal,vias=[]){
-   const coordinates=[from,...vias,to].map(point=>point.join(',')).join(';');const url=base.replace(/\/$/,'')+'/route/v1/driving/'+coordinates+'?alternatives='+(vias.length?'false':'3')+'&overview=full&geometries=geojson&steps=true';'+to.join(',')+'?alternatives=3&overview=full&geometries=geojson&steps=true';
+   const coordinates=[from,...vias,to].map(point=>point.join(',')).join(';');const url=base.replace(/\/$/,'')+'/route/v1/driving/'+coordinates+'?alternatives='+(vias.length?'false':'3')+'&overview=full&geometries=geojson&steps=true';
   const response=await fetch(url,{headers:{'Accept':'application/json'},signal:signal});
   if(!response.ok){let errorPayload=null;try{errorPayload=await response.json();}catch{}if(response.status===422&&errorPayload&&errorPayload.code==='NoRoutingCoverage')throw Error('Routing is online, but no road network is configured for this area yet.');throw Error((errorPayload&&errorPayload.message)||('Routing service returned HTTP '+response.status));}
   return normalizeOsrmPayload(await response.json());
