@@ -366,11 +366,12 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   return normalizeOsrmPayload(await response.json());
  }
  async function fetchValhallaRoutes(from,to,signal,costing='auto',vias=[]){
-   const locations=[from,...vias,to].map(point=>({lat:point[1],lon:point[0],type:'break'}));const request={locations:locations,costing:costing,alternates:(costing==='pedestrian'||vias.length)?0:2,directions_options:{units:'kilometers',format:'osrm',shape_format:'geojson',language:'en-US'}};
+   const locations=[from,...vias,to].map(point=>({lat:point[1],lon:point[0],type:'break'}));const request={locations:locations,costing:costing,alternates:(costing==='pedestrian'||vias.length)?0:2,units:'kilometers',format:'osrm',shape_format:'geojson',language:'en-US'};
   const url=VALHALLA_BASE+'/route?json='+encodeURIComponent(JSON.stringify(request));
   const response=await fetch(url,{headers:{'Accept':'application/json','X-Client-Id':'SanMarynaGO'},signal:signal});
-  if(!response.ok)throw Error('Valhalla returned HTTP '+response.status);
-  return normalizeOsrmPayload(await response.json());
+  let payload=null;try{payload=await response.json();}catch(error){diag('route.valhalla_invalid_json',{mode:costing,httpStatus:response.status,message:String(error)});throw Error('Valhalla returned an unreadable response (HTTP '+response.status+')');}
+  if(!response.ok){const message=payload&&(payload.error||payload.status_message||payload.message);diag('route.valhalla_http_error',{mode:costing,httpStatus:response.status,errorCode:payload&&payload.error_code,message:message||''});throw Error(message||('Valhalla returned HTTP '+response.status));}
+  try{return await normalizeOsrmPayload(payload);}catch(error){diag('route.valhalla_format_error',{mode:costing,responseKeys:Object.keys(payload||{}),code:payload&&payload.code,message:error.message||String(error)});throw error;}
  }
  function mergeDistinctRoutes(routeGroups){
   const merged=[],signatures=new Set();
