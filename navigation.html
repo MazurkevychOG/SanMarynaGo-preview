@@ -152,7 +152,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   const source=map.getSource('smg-places');if(source)source.setData({type:'FeatureCollection',features:features});
   status.textContent='';
  }
- function selectSearchPoint(lng,lat,label){if(addStopMode&&destination){addWaypoint(Number(lng),Number(lat),label);$('search').value=label;$('catalogResults').style.display='none';$('results').style.display='none';return;}setDestination(Number(lng),Number(lat),label);$('search').value=label;$('catalogResults').style.display='none';$('results').style.display='none';}
+ let searchPreviewMarker=null;function selectSearchPoint(lng,lat,label){lng=Number(lng);lat=Number(lat);$('search').value=label;$('catalogResults').style.display='none';$('results').style.display='none';if(addStopMode&&destination){if(searchPreviewMarker)searchPreviewMarker.remove();const el=document.createElement('div');el.style.cssText='width:14px;height:14px;border-radius:50%;background:#4285f4;border:3px solid #fff;box-shadow:0 1px 8px #0009';searchPreviewMarker=new maplibregl.Marker({element:el}).setLngLat([lng,lat]).addTo(map);map.flyTo({center:[lng,lat],zoom:16});info.textContent='Location found · press and hold on the map to add this point as a stop.';return;}setDestination(lng,lat,label);}
   function searchLocalPlaces(q){
   const box=$('catalogResults');box.replaceChildren();const query=q.trim().toLocaleLowerCase();
   if(!query){box.style.display='none';return;}
@@ -576,7 +576,6 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
  mapCanvas.addEventListener('pointerleave',cancelLongPress);
  map.on('click',e=>{
   if(suppressNextMapClick){suppressNextMapClick=false;return;}
-  if(addStopMode&&destination){setDestinationFromLongPress(e.point);return;}
   if(routeCandidates.length){
    const routeIndex=findRouteAtScreenPoint(e.point);
    if(routeIndex>=0){
