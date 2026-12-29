@@ -453,7 +453,7 @@ const map=new maplibregl.Map({container:'map',style:{version:8,sources:{osm:{typ
   box.style.display='flex';
  }
  async function buildRoute(isReroute=false){
-  if(!destination)throw Error('Choose a destination first.');if(!current){info.textContent='Getting your GPS position…';await acquireGpsPosition(false);}
+  if(!destination)throw Error('Choose a destination first.');if(!current){info.textContent='Getting your GPS position…';await acquireGpsPosition(false);renderWaypoints();}
   const selectedTravelMode=travelMode,requestedWaypoints=routeWaypoints.map(point=>point.coords.slice());
    if(routeRequestController)routeRequestController.abort();
   const requestId=++routeRequestId,controller=new AbortController();routeRequestController=controller;const requestedDestination=destination.slice();
