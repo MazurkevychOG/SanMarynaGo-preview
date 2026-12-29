@@ -543,7 +543,14 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
  }
   function removeRoutePoint(index){
    const points=[{coords:(manualStart||current).slice(),name:manualStart?(manualStartName||'Selected start'):'Current location',kind:'start'},...routeWaypoints.map(point=>({coords:point.coords.slice(),name:point.name,kind:'stop'})),...(destination?[{coords:destination.slice(),name:destinationName||'Selected destination',kind:'destination'}]:[])];
-   if(index<=0||index!==points.length-1)return;
+   if(index<=0||index>=points.length)return;
+   if(index<points.length-1){
+    routeWaypoints.splice(index-1,1);
+    renderWaypoints();updateWaypointToolsVisibility();
+    info.textContent='Stop removed · recalculating route…';
+    buildRoute(false).catch(error=>{if(error&&error.name!=='AbortError')info.textContent=error.message||'Could not build route';});
+    return;
+   }
    points.splice(index,1);
    if(points.length<2){
     routeRequestId++;if(routeRequestController){routeRequestController.abort();routeRequestController=null;}
