@@ -55,7 +55,7 @@ button,select{background:var(--button);color:var(--text);border:1px solid var(--
 <div id="catalogResults" class="results"></div>
 <div class="routebar" role="group" aria-label="Travel mode"><button id="modeCar" class="mode-button" type="button" aria-pressed="true" title="Travel by car">🚗 <span>Car</span></button><button id="modeWalk" class="mode-button" type="button" aria-pressed="false" title="Travel on foot">🚶 <span>Walk</span></button><button id="voice" class="sound-button" type="button" aria-label="Turn voice guidance on" title="Voice guidance off" aria-pressed="false">🔇</button><button id="startnav" class="primary start-button" type="button" disabled>Start</button><button id="stopnav" class="start-button" type="button" style="display:none">End</button></div>
 <div id="routeinfo" class="routeinfo">Choose a destination or use your current location.</div>
-<div id="routechoices" class="routechoices" aria-label="Route alternatives" style="display:none"></div>
+<div id="routechoices" class="routechoices" aria-label="Route alternatives" style="display:none"></div><div id="guidance" hidden><strong id="maneuver"></strong><div id="maneuverdetail"></div><div id="hazardwarning"></div><div id="roadwarnings"></div><div id="progress-fill"></div><div id="navmetrics"></div></div>
 
 </section></div>
 <button id="overview" type="button" style="display:none">Route overview</button><button id="locate" class="fab" aria-label="Find my location" title="Find my location">◎</button>
