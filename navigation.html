@@ -227,7 +227,7 @@ const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
   const coordinates=parseCoordinateQuery(q);
   if(coordinates){$('catalogResults').style.display='none';const box=$('results');box.replaceChildren();const b=document.createElement('button');b.className='result';b.textContent='Coordinates · '+coordinates.label+' (WGS84)';b.onclick=()=>{selectSearchPoint(coordinates.lon,coordinates.lat,coordinates.label);};box.append(b);box.style.display='block';return;}
   searchLocalPlaces(q);
-  if(q.length<3){$('results').style.display='none';return;}
+  if(!q){$('results').style.display='none';return;}
   const requestId=searchRequestId;
   searchTimer=setTimeout(async()=>{
    const wait=Math.max(0,1100-(Date.now()-lastSearch));if(wait)await new Promise(r=>setTimeout(r,wait));
